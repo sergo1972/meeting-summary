@@ -1,4 +1,5 @@
 const MAX_LENGTH = 100_000; // то же ограничение проверяет сервер
+const SLOW_AFTER_MS = 10_000; // когда предупредить, что ответ задерживается
 
 const SAMPLE = `Аня: Давайте решим по релизу. Предлагаю выпустить первую версию в пятницу.
 Борис: Согласен, в пятницу успеваем. Но форма заявки иногда теряет телефон, я её проверю.
@@ -14,6 +15,7 @@ const input = $('text');
 const result = $('result');
 
 let lastResult = null;
+let slowTimer;
 
 form.addEventListener('submit', (event) => {
   event.preventDefault();
@@ -35,7 +37,11 @@ async function getSummary() {
   // Пустой и слишком длинный текст на сервер не отправляем
   const problem = validate(input.value);
   showFieldError(problem);
-  if (problem) return input.focus();
+  if (problem) {
+    // Старая ошибка сервера к этому тексту уже не относится
+    if (result.dataset.state === 'error') setState('empty');
+    return input.focus();
+  }
 
   setLoading(true);
   try {
@@ -142,8 +148,13 @@ function flash(button, message) {
 }
 
 function setLoading(isLoading) {
+  clearTimeout(slowTimer);
   if (isLoading) {
     setState('loading');
+    $('loading-text').textContent = 'Читаем текст встречи…';
+    slowTimer = setTimeout(() => {
+      $('loading-text').textContent = 'Модель отвечает дольше обычного. Подождите ещё немного, до минуты.';
+    }, SLOW_AFTER_MS);
     // На телефоне итоги ниже текста, поэтому показываем их сразу
     result.scrollIntoView({ block: 'nearest' });
   }

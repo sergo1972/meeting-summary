@@ -78,7 +78,7 @@ test('Gemini: отправляет свой ключ, модель и схему
   process.env.GEMINI_API_KEY = 'gemini-test';
   const result = await summarize(TEXT);
   assert.equal(lastKey, 'Bearer gemini-test');
-  assert.equal(lastBody.model, 'gemini-3.8-flash');
+  assert.equal(lastBody.model, 'gemini-3.5-flash-lite');
   assert.equal(lastBody.response_format.type, 'json_schema');
   assert.equal(result.tasks[0].assignee, 'Аня');
 });
@@ -92,7 +92,7 @@ for (const status of [503, 429]) test(`Gemini: при ошибке ${status} с�
     return models.length === 1 ? apiError(status, 'X') : answer(JSON.stringify(RESULT));
   };
   const result = await summarize(TEXT);
-  assert.deepEqual(models, ['gemini-3.8-flash', 'gemini-3.5-flash-lite']);
+  assert.deepEqual(models, ['gemini-3.5-flash-lite', 'gemini-3.8-flash']);
   assert.equal(result.summary, RESULT.summary);
 });
 

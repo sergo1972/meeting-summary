@@ -38,6 +38,7 @@ before(async () => {
   const url = `http://127.0.0.1:${api.address().port}`;
   process.env.OPENAI_BASE_URL = url;
   process.env.DEEPSEEK_BASE_URL = url;
+  process.env.GEMINI_BASE_URL = url;
   delete process.env.MODEL;
   ({ summarize } = await import('../lib/summarize.js'));
 });
@@ -45,6 +46,7 @@ after(() => api.close());
 beforeEach(() => {
   process.env.OPENAI_API_KEY = 'openai-test';
   delete process.env.DEEPSEEK_API_KEY;
+  delete process.env.GEMINI_API_KEY;
   reply = answer(JSON.stringify(RESULT));
 });
 
@@ -70,6 +72,16 @@ test('DeepSeek: просит JSON и показывает его форму в �
   assert.equal(result.tasks[0].assignee, 'Аня');
 });
 
+test('Gemini: отправляет свой ключ, модель и схему', async () => {
+  delete process.env.OPENAI_API_KEY;
+  process.env.GEMINI_API_KEY = 'gemini-test';
+  const result = await summarize(TEXT);
+  assert.equal(lastKey, 'Bearer gemini-test');
+  assert.equal(lastBody.model, 'gemini-3.8-flash');
+  assert.equal(lastBody.response_format.type, 'json_schema');
+  assert.equal(result.tasks[0].assignee, 'Аня');
+});
+
 test('без ключа сообщает, что сервис не настроен', async () => {
   delete process.env.OPENAI_API_KEY;
   await assert.rejects(summarize(TEXT), { code: 'not_configured' });
@@ -84,6 +96,7 @@ test('убирает цитату, которой нет в тексте', async
 const apiError = (status, code) => ({ status, body: { error: { code, message: 'x' } } });
 for (const [name, getReply, code] of [
   ['неверный ключ', () => apiError(401, 'invalid_api_key'), 'not_configured'],
+  ['неверный ключ Gemini', () => ({ status: 400, body: [{ error: { code: 400, message: 'Please pass a valid API key' } }] }), 'not_configured'],
   ['лимит запросов', () => apiError(429, 'rate_limit_exceeded'), 'busy'],
   ['нет денег у OpenAI', () => apiError(429, 'insufficient_quota'), 'no_balance'],
   ['нет денег у DeepSeek', () => apiError(402, 'invalid_request_error'), 'no_balance'],

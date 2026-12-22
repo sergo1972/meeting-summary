@@ -83,13 +83,13 @@ test('Gemini: отправляет свой ключ, модель и схему
   assert.equal(result.tasks[0].assignee, 'Аня');
 });
 
-test('Gemini: если модель перегружена, спрашивает запасную', async () => {
+for (const status of [503, 429]) test(`Gemini: при ошибке ${status} спрашивает запасную модель`, async () => {
   delete process.env.OPENAI_API_KEY;
   process.env.GEMINI_API_KEY = 'gemini-test';
   const models = [];
   reply = () => {
     models.push(lastBody.model);
-    return models.length === 1 ? apiError(503, 'UNAVAILABLE') : answer(JSON.stringify(RESULT));
+    return models.length === 1 ? apiError(status, 'X') : answer(JSON.stringify(RESULT));
   };
   const result = await summarize(TEXT);
   assert.deepEqual(models, ['gemini-3.8-flash', 'gemini-3.5-flash-lite']);

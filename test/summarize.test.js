@@ -21,8 +21,9 @@ const api = createServer(async (req, res) => {
   for await (const chunk of req) body += chunk;
   lastBody = JSON.parse(body);
   lastKey = req.headers.authorization;
-  res.writeHead(reply.status, { 'content-type': 'application/json', 'x-should-retry': 'false' });
-  res.end(JSON.stringify(reply.body));
+  const { status, body: answerBody } = typeof reply === 'function' ? reply() : reply;
+  res.writeHead(status, { 'content-type': 'application/json', 'x-should-retry': 'false' });
+  res.end(JSON.stringify(answerBody));
 });
 
 const answer = (content, finish_reason = 'stop') => ({
@@ -80,6 +81,19 @@ test('Gemini: отправляет свой ключ, модель и схему
   assert.equal(lastBody.model, 'gemini-3.8-flash');
   assert.equal(lastBody.response_format.type, 'json_schema');
   assert.equal(result.tasks[0].assignee, 'Аня');
+});
+
+test('Gemini: если модель перегружена, спрашивает запасную', async () => {
+  delete process.env.OPENAI_API_KEY;
+  process.env.GEMINI_API_KEY = 'gemini-test';
+  const models = [];
+  reply = () => {
+    models.push(lastBody.model);
+    return models.length === 1 ? apiError(503, 'UNAVAILABLE') : answer(JSON.stringify(RESULT));
+  };
+  const result = await summarize(TEXT);
+  assert.deepEqual(models, ['gemini-3.8-flash', 'gemini-3.5-flash-lite']);
+  assert.equal(result.summary, RESULT.summary);
 });
 
 test('без ключа сообщает, что сервис не настроен', async () => {

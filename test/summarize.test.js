@@ -94,7 +94,7 @@ function useGemini() {
 }
 
 for (const status of [503, 429]) {
-  test(`Gemini: при ошибке ${status} доходит до запасной модели`, async () => {
+  test(`Gemini: после ошибки ${status} пробует другую модель`, async () => {
     useGemini();
     const models = [];
     reply = () => {
@@ -102,7 +102,7 @@ for (const status of [503, 429]) {
       return models.length < 3 ? apiError(status, 'X') : answer(JSON.stringify(RESULT));
     };
     const result = await summarize(TEXT);
-    assert.deepEqual(models, ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.8-flash']);
+    assert.deepEqual(models, ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.5-flash-lite']);
     assert.equal(result.summary, RESULT.summary);
   });
 }

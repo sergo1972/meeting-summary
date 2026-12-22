@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Итоги встречи</title>
+    <meta name="description" content="Вставьте расшифровку встречи и получите резюме и список задач." />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="preload" href="/fonts/golos-text-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/styles.css" />
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <header class="top">
+      <h1>Итоги встречи</h1>
+      <p>Вставьте расшифровку разговора. Вернём, о&nbsp;чём договорились и&nbsp;кто что делает.</p>
+    </header>
+
+    <main class="desk">
+      <form class="source" id="form" novalidate>
+        <div class="bar">
+          <label for="text">Текст встречи</label>
+          <button class="link" type="button" id="sample">Вставить пример</button>
+        </div>
+        <textarea
+          id="text"
+          name="text"
+          spellcheck="false"
+          aria-describedby="text-error"
+          placeholder="Аня: давайте выпустим первую версию в пятницу…"
+        ></textarea>
+        <p class="field-error" id="text-error" role="alert"></p>
+        <div class="bar">
+          <span class="count" id="count"></span>
+          <button class="primary" type="submit" id="submit">Получить итоги</button>
+        </div>
+      </form>
+
+      <section class="result" id="result" data-state="empty" aria-label="Итоги" aria-live="polite">
+        <div class="view" data-view="empty">
+          <h2>Здесь будут итоги</h2>
+          <p>Резюме на несколько предложений и&nbsp;список задач. Ответственного и&nbsp;срок покажем, только если их назвали на&nbsp;встрече.</p>
+        </div>
+
+        <div class="view" data-view="loading">
+          <p class="loading-text">Читаем текст встречи…</p>
+          <div class="skeleton" aria-hidden="true"><i></i><i></i><i></i></div>
+          <div class="skeleton rows" aria-hidden="true"><i></i><i></i></div>
+        </div>
+
+        <div class="view" data-view="error">
+          <h2>Не получилось</h2>
+          <p id="error-message"></p>
+          <p class="muted">Ваш текст на месте, вставлять заново не&nbsp;нужно.</p>
+          <button class="primary" type="button" id="retry">Повторить</button>
+        </div>
+
+        <div class="view" data-view="done">
+          <div class="bar">
+            <h2>Резюме</h2>
+            <button class="link" type="button" id="copy">Скопировать всё</button>
+          </div>
+          <p class="summary" id="summary"></p>
+          <h2>Задачи <span class="count" id="task-count"></span></h2>
+          <p class="no-tasks" id="no-tasks">На этой встрече задачи не&nbsp;обсуждали.</p>
+          <ul class="tasks" id="tasks"></ul>
+        </div>
+      </section>
+    </main>
+
+    <template id="task-template">
+      <li class="task">
+        <p class="task-title"></p>
+        <dl>
+          <div class="assignee"><dt>Кто</dt><dd></dd></div>
+          <div class="deadline"><dt>Срок</dt><dd></dd></div>
+        </dl>
+        <button class="link show-quote" type="button">Показать в тексте</button>
+      </li>
+    </template>
+  </body>
+</html>

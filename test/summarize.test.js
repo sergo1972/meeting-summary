@@ -102,7 +102,7 @@ for (const status of [503, 429]) {
       return models.length < 3 ? apiError(status, 'X') : answer(JSON.stringify(RESULT));
     };
     const result = await summarize(TEXT);
-    assert.deepEqual(models, ['gemini-3.5-flash-lite', 'gemini-3.5-flash-lite', 'gemini-3.8-flash']);
+    assert.deepEqual(models, ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.8-flash']);
     assert.equal(result.summary, RESULT.summary);
   });
 }

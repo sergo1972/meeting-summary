@@ -21,7 +21,9 @@ const api = createServer(async (req, res) => {
   for await (const chunk of req) body += chunk;
   lastBody = JSON.parse(body);
   lastKey = req.headers.authorization;
-  const { status, body: answerBody } = typeof reply === 'function' ? reply() : reply;
+  const next = typeof reply === 'function' ? reply() : reply;
+  if (!next) return; // модель зависла
+  const { status, body: answerBody } = next;
   res.writeHead(status, { 'content-type': 'application/json', 'x-should-retry': 'false' });
   res.end(JSON.stringify(answerBody));
 });
@@ -43,7 +45,10 @@ before(async () => {
   delete process.env.MODEL;
   ({ summarize } = await import('../lib/summarize.js'));
 });
-after(() => api.close());
+after(() => {
+  api.closeAllConnections();
+  api.close();
+});
 beforeEach(() => {
   process.env.OPENAI_API_KEY = 'openai-test';
   delete process.env.DEEPSEEK_API_KEY;
@@ -83,17 +88,38 @@ test('Gemini: отправляет свой ключ, модель и схему
   assert.equal(result.tasks[0].assignee, 'Аня');
 });
 
-for (const status of [503, 429]) test(`Gemini: при ошибке ${status} спрашивает запасную модель`, async () => {
+function useGemini() {
   delete process.env.OPENAI_API_KEY;
   process.env.GEMINI_API_KEY = 'gemini-test';
-  const models = [];
-  reply = () => {
-    models.push(lastBody.model);
-    return models.length === 1 ? apiError(status, 'X') : answer(JSON.stringify(RESULT));
-  };
+}
+
+for (const status of [503, 429]) {
+  test(`Gemini: при ошибке ${status} доходит до запасной модели`, async () => {
+    useGemini();
+    const models = [];
+    reply = () => {
+      models.push(lastBody.model);
+      return models.length < 3 ? apiError(status, 'X') : answer(JSON.stringify(RESULT));
+    };
+    const result = await summarize(TEXT);
+    assert.deepEqual(models, ['gemini-3.5-flash-lite', 'gemini-3.5-flash-lite', 'gemini-3.8-flash']);
+    assert.equal(result.summary, RESULT.summary);
+  });
+}
+
+test('Gemini: если первый запрос завис, отвечает второй', async () => {
+  useGemini();
+  let calls = 0;
+  reply = () => (++calls === 1 ? null : answer(JSON.stringify(RESULT)));
   const result = await summarize(TEXT);
-  assert.deepEqual(models, ['gemini-3.5-flash-lite', 'gemini-3.8-flash']);
+  assert.equal(calls, 2);
   assert.equal(result.summary, RESULT.summary);
+});
+
+test('Gemini: если упали все попытки, сообщает о лимите', async () => {
+  useGemini();
+  reply = apiError(429, 'X');
+  await assert.rejects(summarize(TEXT), { code: 'busy' });
 });
 
 test('без ключа сообщает, что сервис не настроен', async () => {
